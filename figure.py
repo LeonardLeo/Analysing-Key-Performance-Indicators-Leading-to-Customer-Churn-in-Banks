@@ -13,7 +13,7 @@ def make_svg(records):
     ticks=[]
     for i in range(6):
         x=260+460*i/5
-        ticks.append(f'<line x1="{x}" x2="{x}" y1="85" y2="300" stroke="#e0e5e8"/><text x="{x}" y="323" text-anchor="middle" font-size="12">{i/5:.1f}</text>')
+        ticks.append(f'<line x1="{x:g}" x2="{x:g}" y1="85" y2="300" stroke="#e0e5e8"/><text x="{x:g}" y="323" text-anchor="middle" font-size="12">{i/5:.1f}</text>')
     return '<svg xmlns="http://www.w3.org/2000/svg" width="820" height="365" viewBox="0 0 820 365" role="img" aria-labelledby="title desc"><title id="title">Account-profile model performance across five random holdouts</title><desc id="desc">Average precision mean as orange point and observed minimum to maximum as blue line.</desc><rect width="820" height="365" fill="white"/><g fill="#192c3b" font-family="Arial, sans-serif"><text x="24" y="33" font-size="20" font-weight="700">Performance across five random holdouts</text><text x="24" y="57" font-size="13" fill="#536371">Account-profile features only · observed range and mean average precision</text>'+''.join(ticks)+''.join(rows)+'<text x="748" y="81" font-size="12" font-weight="700">Mean</text><text x="490" y="350" text-anchor="middle" font-size="13">Average precision</text></g></svg>'
 
 if __name__=="__main__":
