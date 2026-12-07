@@ -20,9 +20,13 @@ def main():
                 if name=="Models":
                     page.get_by_label("Feature scenario").select_option("complaint_stress")
                     assert page.get_by_text("Repeated holdout sensitivity",exact=True).is_visible()
+                    assert page.get_by_text("Potential outcome leakage:",exact=False).is_visible()
                 if name=="Decisions":
                     page.get_by_label("Relative cost").select_option("10")
                     assert page.get_by_text("1,050",exact=True).is_visible()
+                    assert page.get_by_text("False-positive rates by geography",exact=True).is_visible()
+                    if width<=640:
+                        assert page.locator("td[data-label='False-positive rate']").first.is_visible()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
                 page.screenshot(path=str(out/f"{name.lower()}-{width}.png"),full_page=True)
                 page.evaluate(Path("/tmp/churn-axe/node_modules/axe-core/axe.min.js").read_text(encoding="utf-8"))
