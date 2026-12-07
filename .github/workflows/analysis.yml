@@ -1,0 +1,28 @@
+name: Churn analysis validation
+on:
+  push:
+    branches: [main, portfolio/churn-validation]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements-analysis.txt
+      - run: python -m pytest -q tests
+      - run: python churn_analysis.py
+        env:
+          OMP_NUM_THREADS: '2'
+          OPENBLAS_NUM_THREADS: '2'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: churn-analysis
+          path: results/churn/
