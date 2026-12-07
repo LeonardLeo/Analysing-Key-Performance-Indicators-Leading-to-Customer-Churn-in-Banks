@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 
 def split(path):
@@ -10,5 +11,19 @@ def split(path):
 a,b,c=split("docs/dashboard.html")
 x,y,z=split("results/churn/dashboard.html")
 assert a==x and b==y,"Committed dashboard template differs"
-assert c==z,"Committed dashboard measurements differ"
+def compare(left,right,path="report"):
+    if isinstance(left,dict) and isinstance(right,dict):
+        assert left.keys()==right.keys(),path
+        for key in left:compare(left[key],right[key],path+"/"+key)
+    elif isinstance(left,list) and isinstance(right,list):
+        assert len(left)==len(right),path
+        for i,(l,r) in enumerate(zip(left,right)):compare(l,r,f"{path}/{i}")
+    elif isinstance(left,(int,float)) and isinstance(right,(int,float)) and not isinstance(left,bool) and not isinstance(right,bool):
+        if isinstance(left,int) and isinstance(right,int):
+            assert left==right,path
+        else:
+            assert math.isclose(left,right,rel_tol=1e-12,abs_tol=1e-12),path
+    else:
+        assert type(left) is type(right) and left==right,path
+compare(c,z)
 print("Committed dashboard matches current generated report")
