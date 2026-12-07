@@ -26,4 +26,5 @@ def compare(left,right,path="report"):
     else:
         assert type(left) is type(right) and left==right,path
 compare(c,z)
+compare(json.loads(Path("docs/results.json").read_text(encoding="utf-8")),z,"aggregate")
 print("Committed dashboard matches current generated report")
