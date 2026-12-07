@@ -1,5 +1,5 @@
 from pathlib import Path
-import json
+import json,base64
 from playwright.sync_api import sync_playwright
 
 def main():
@@ -12,6 +12,7 @@ def main():
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.on("request",lambda r:external.append(r.url) if r.url.startswith(("http:","https:")) else None)
             page.goto(path.resolve().as_uri())
+            assert not errors,errors
             for name in ("Overview","Segments","Models","Decisions","Reliability","Method"):
                 page.get_by_role("button",name=name,exact=True).click()
                 if name=="Segments":
@@ -24,16 +25,22 @@ def main():
                 if name=="Decisions":
                     page.get_by_label("Relative cost").select_option("10")
                     assert page.get_by_text("1,050",exact=True).is_visible()
+                    page.get_by_label("Contact budget").select_option("0.1")
+                    assert page.get_by_text("200",exact=True).count()>0
                 if name=="Reliability":
                     assert page.get_by_role("img",name="Calibration scatterplot",exact=False).is_visible()
                     assert page.get_by_text("False-positive rates by geography",exact=True).is_visible()
                     page.get_by_label("Subgroup field").select_option("Gender")
                     assert page.get_by_text("False-positive rates by gender",exact=True).is_visible()
                     page.get_by_text("View subgroup statistics",exact=True).click()
-                    if width<=640:
+                    if width<=720:
                         assert page.locator("td[data-label='False-positive rate']").first.is_visible()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
                 page.screenshot(path=str(out/f"{name.lower()}-{width}.png"),full_page=True)
+                if width!=320:
+                    shot=page.screenshot(type="jpeg",quality=82,full_page=True)
+                    data=base64.b64encode(shot).decode()
+                    for i in range(0,len(data),6000):print(f"CHURN_SHOT_{name.lower()}_{width}_{i//6000} "+data[i:i+6000],flush=True)
                 page.evaluate(Path("/tmp/churn-axe/node_modules/axe-core/axe.min.js").read_text(encoding="utf-8"))
                 result=page.evaluate("async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})")
                 assert not result["violations"],[(v["id"],v["impact"]) for v in result["violations"]]

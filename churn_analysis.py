@@ -158,6 +158,26 @@ def subgroup_evaluation(frame,y,p,threshold):
     return result
 
 
+def capacity_review(y, p, fractions=(.05,.10,.20,.30,.40)):
+    """Rank by score under a fixed contact budget; ties follow stable row order."""
+    y=np.asarray(y)
+    p=np.asarray(p,dtype=float)
+    if len(y)!=len(p) or not len(y) or not np.isin(y,[0,1]).all() or not np.isfinite(p).all() or not y.sum():
+        raise ValueError("Expected finite scores and binary labels with positive outcomes")
+    ranked=y[np.argsort(-p,kind="stable")]
+    result=[]
+    for fraction in fractions:
+        if not 0<fraction<=1:
+            raise ValueError("Capacity must be in (0,1]")
+        k=max(1,int(np.floor(len(y)*fraction)))
+        tp=int(ranked[:k].sum())
+        expected=k*float(y.mean())
+        result.append({"capacity":float(fraction),"contacted":k,"tp":tp,"fp":k-tp,
+                       "fn":int(y.sum())-tp,"precision":tp/k,"recall":tp/int(y.sum()),
+                       "random_expected":expected,"lift":tp/expected})
+    return result
+
+
 def run(frame,seed=42,models=("prior","logistic","histogram","forest")):
     validate(frame)
     train,val,test=partition(frame,seed)
@@ -198,7 +218,7 @@ def run(frame,seed=42,models=("prior","logistic","histogram","forest")):
             "complaint_agreement":float((frame.Complain==y).mean()),"features":{k:list(v) for k,v in SCENARIOS.items()},
             "models":records,"segments":segment_rows(frame),"selected_account_model":key,
             "subgroup_errors":subgroup_evaluation(frame.iloc[test],y.iloc[test],pt,selected["test"]["threshold"]),
-            "test_prevalence":float(y.iloc[test].mean()),"threshold_sensitivity":sensitivity,"calibration":calibration,"pr_curves":curves,
+            "capacity_review":capacity_review(y.iloc[test],pt),"test_prevalence":float(y.iloc[test].mean()),"threshold_sensitivity":sensitivity,"calibration":calibration,"pr_curves":curves,
             "limitations":["No observation or churn dates are supplied; random holdout is not prospective validation.",
             "Feature availability is unverified. Complaint agreement is a potential leakage signal, not proof of timing.",
             "Cost ratios are hypothetical and do not estimate intervention effectiveness or financial return.",
@@ -257,7 +277,7 @@ def main():
     plots(result,args.output)
     from churn_dashboard import render
     (args.output/"dashboard.html").write_text(render(result),encoding="utf-8")
-    print(json.dumps({k:v for k,v in result.items() if k!="pr_curves"},allow_nan=False))
+    print("CHURN_AGGREGATE "+json.dumps({k:v for k,v in result.items() if k!="pr_curves"},allow_nan=False))
 
 
 if __name__=="__main__":
