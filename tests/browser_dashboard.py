@@ -49,7 +49,6 @@ def main():
             assert not errors and not external,(errors,external)
             page.close()
         browser.close()
-    import base64
     from PIL import Image
     from io import BytesIO
     for name in ("feature-availability","precision-recall","geography","calibration"):
