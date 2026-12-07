@@ -22,6 +22,13 @@ def main():
                     page.get_by_label("Feature scenario").select_option("complaint_stress")
                     assert page.get_by_text("Repeated holdout sensitivity",exact=True).is_visible()
                     assert page.get_by_text("Potential outcome leakage:",exact=False).is_visible()
+                    if width<=720:
+                        for title in ("View model metrics","View repeated holdout results"):
+                            summary=page.get_by_text(title,exact=True)
+                            assert not summary.locator("..").get_attribute("open")
+                            summary.click()
+                            assert summary.locator("..").locator("tbody tr").first.is_visible()
+                            summary.click()
                 if name=="Decisions":
                     page.get_by_label("Relative cost").select_option("10")
                     assert page.get_by_text("1,050",exact=True).is_visible()
@@ -56,5 +63,9 @@ def main():
             im.thumbnail((1400,1000)); buf=BytesIO();im.convert("RGB").save(buf,format="JPEG",quality=88)
             data=base64.b64encode(buf.getvalue()).decode()
             for i in range(0,len(data),6000):print(f"CHURN_SHOT_figure_{name}_{i//6000} "+data[i:i+6000],flush=True)
+    for name,path in [("dashboard",out/"dashboard.html"),("aggregate",out/"analysis.json"),("holdout",Path("docs/figures/repeated-holdout.svg"))]:
+        raw=path.read_bytes() if name!="aggregate" else json.dumps({k:v for k,v in json.loads(path.read_text()).items() if k!="pr_curves"},indent=2,allow_nan=False).encode()
+        data=base64.b64encode(raw).decode()
+        for i in range(0,len(data),6000):print(f"CHURN_DOC_{name}_{i//6000} "+data[i:i+6000],flush=True)
     print("All 18 browser view checks passed")
 if __name__=="__main__":main()

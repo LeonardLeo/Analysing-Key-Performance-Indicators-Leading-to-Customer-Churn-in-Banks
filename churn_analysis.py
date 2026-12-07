@@ -237,15 +237,16 @@ def plots(result,output):
         vals=[next(r["test"]["average_precision"] for r in result["models"] if r["model"]==m and r["scenario"]==scenario) for m in models]
         ax.bar(np.arange(len(models))+(j-1)*.24,vals,width=.23,color=color,label=scenario.replace("_"," "))
     ax.axhline(result["test_prevalence"],color="#555555",ls="--",label="test prevalence")
-    ax.set(xticks=np.arange(len(models)),xticklabels=models,ylim=(0,1.07),ylabel="Average precision",title="Feature availability changes apparent model performance")
+    ax.set(xticks=np.arange(len(models)),xticklabels=["Prior","Logistic","Hist. boosting","Random forest"],ylim=(0,1.07),ylabel="Average precision",title="Feature availability changes apparent model performance")
     ax.legend(loc="upper left",fontsize=9,ncol=2)
     fig.savefig(output/"feature-availability.png",dpi=160);plt.close(fig)
     fig,ax=plt.subplots(figsize=(8,5),layout="constrained")
     for r in result["models"]:
-        if r["scenario"]=="account_profile":
+        if r["scenario"]=="account_profile" and r["model"]!="prior":
             c=result["pr_curves"][r["scenario"]+"/"+r["model"]]
-            ax.plot(c["recall"],c["precision"],color={"prior":"#8a8790","logistic":"#9c899b","histogram":"#50354e","forest":"#a05d82"}[r["model"]],label=f'{r["model"]} · AP {r["test"]["average_precision"]:.3f}')
-    ax.axhline(result["test_prevalence"],ls="--",color="#555555")
+            names={"logistic":"Logistic regression","histogram":"Histogram boosting","forest":"Random forest"}
+            ax.step(c["recall"][::-1],c["precision"][::-1],where="pre",color={"logistic":"#9c899b","histogram":"#50354e","forest":"#a05d82"}[r["model"]],label=f'{names[r["model"]]} · AP {r["test"]["average_precision"]:.3f}')
+    ax.axhline(result["test_prevalence"],ls="--",color="#555555",label=f'Prior baseline · AP {result["test_prevalence"]:.3f}')
     ax.set(xlabel="Recall",ylabel="Precision",xlim=(0,1),ylim=(0,1.03),title="Account-profile models on the untouched test split")
     ax.legend();fig.savefig(output/"precision-recall.png",dpi=160);plt.close(fig)
     seg=[r for r in result["segments"] if r["field"]=="Geography"]
