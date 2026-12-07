@@ -12,7 +12,7 @@ def main():
             page.on("pageerror",lambda e:errors.append(str(e)))
             page.on("request",lambda r:external.append(r.url) if r.url.startswith(("http:","https:")) else None)
             page.goto(path.resolve().as_uri())
-            for name in ("Overview","Segments","Models","Decisions","Method"):
+            for name in ("Overview","Segments","Models","Decisions","Reliability","Method"):
                 page.get_by_role("button",name=name,exact=True).click()
                 if name=="Segments":
                     page.get_by_label("Segment field").select_option("Gender")
@@ -24,7 +24,12 @@ def main():
                 if name=="Decisions":
                     page.get_by_label("Relative cost").select_option("10")
                     assert page.get_by_text("1,050",exact=True).is_visible()
+                if name=="Reliability":
+                    assert page.get_by_role("img",name="Calibration scatterplot",exact=False).is_visible()
                     assert page.get_by_text("False-positive rates by geography",exact=True).is_visible()
+                    page.get_by_label("Subgroup field").select_option("Gender")
+                    assert page.get_by_text("False-positive rates by gender",exact=True).is_visible()
+                    page.get_by_text("View subgroup statistics",exact=True).click()
                     if width<=640:
                         assert page.locator("td[data-label='False-positive rate']").first.is_visible()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
@@ -35,5 +40,5 @@ def main():
             assert not errors and not external,(errors,external)
             page.close()
         browser.close()
-    print("All 15 browser view checks passed")
+    print("All 18 browser view checks passed")
 if __name__=="__main__":main()

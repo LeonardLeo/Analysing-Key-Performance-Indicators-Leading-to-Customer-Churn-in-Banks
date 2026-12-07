@@ -49,7 +49,9 @@ At the 5:1 threshold, false-positive rates vary from 21.7% in France to 46.4% in
 
 ## Interactive analysis
 
-The offline report provides five views: overview, customer segments, model comparisons, retention decisions and methodology. Select a feature scenario, a customer segment or a relative cost assumption to inspect the corresponding results.
+[Download the self-contained HTML dashboard](docs/dashboard.html) and open it locally in a browser.
+
+The offline report provides six views: overview, customer segments, model comparisons, retention decisions, reliability and methodology. Select a feature scenario, a customer segment or a relative cost assumption to inspect the corresponding results.
 
 The [Power BI report](interactive%20exploratory%20data%20analysis/Bank_Customer_Churn_Analysis.pbix) provides a separate view of customer characteristics.
 
