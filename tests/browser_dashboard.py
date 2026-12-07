@@ -1,0 +1,35 @@
+from pathlib import Path
+import json
+from playwright.sync_api import sync_playwright
+
+def main():
+    out=Path("results/churn");path=out/"dashboard.html"
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        for width,height in [(1440,1000),(390,844),(320,740)]:
+            page=browser.new_page(viewport={"width":width,"height":height})
+            errors=[];external=[]
+            page.on("pageerror",lambda e:errors.append(str(e)))
+            page.on("request",lambda r:external.append(r.url) if r.url.startswith(("http:","https:")) else None)
+            page.goto(path.resolve().as_uri())
+            for name in ("Overview","Segments","Models","Decisions","Method"):
+                page.get_by_role("button",name=name,exact=True).click()
+                if name=="Segments":
+                    page.get_by_label("Segment field").select_option("Gender")
+                    assert page.get_by_text("Female",exact=True).count()>0
+                if name=="Models":
+                    page.get_by_label("Feature scenario").select_option("complaint_stress")
+                    assert page.get_by_text("Repeated holdout sensitivity",exact=True).is_visible()
+                if name=="Decisions":
+                    page.get_by_label("Relative cost").select_option("10")
+                    assert page.get_by_text("1,050",exact=True).is_visible()
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+                page.screenshot(path=str(out/f"{name.lower()}-{width}.png"),full_page=True)
+                page.evaluate(Path("/tmp/churn-axe/node_modules/axe-core/axe.min.js").read_text(encoding="utf-8"))
+                result=page.evaluate("async()=>await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})")
+                assert not result["violations"],[(v["id"],v["impact"]) for v in result["violations"]]
+            assert not errors and not external,(errors,external)
+            page.close()
+        browser.close()
+    print("All 15 browser view checks passed")
+if __name__=="__main__":main()

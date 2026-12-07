@@ -68,6 +68,9 @@ def choose_threshold(y,p,ratio=5):
     """Choose threshold solely on validation observations, for an illustrative FN/FP loss ratio."""
     if ratio<=0 or not np.isfinite(ratio):
         raise ValueError("Cost ratio must be finite and positive")
+    y=np.asarray(y);p=np.asarray(p,dtype=float)
+    if y.ndim!=1 or p.ndim!=1 or not len(y) or len(y)!=len(p) or not np.isin(y,[0,1]).all() or not np.isfinite(p).all() or ((p<0)|(p>1)).any():
+        raise ValueError("Expected matched binary labels and finite probabilities in [0,1]")
     candidates=np.r_[0.,np.unique(p),np.nextafter(1.,2.)]
     # Sorted cumulative counts give exact costs in O(n log n).
     order=np.argsort(p,kind="stable")
@@ -112,6 +115,49 @@ def segment_rows(frame):
     return result
 
 
+def repeated_evaluation(frame,seeds=(42,71,103,137,181)):
+    """Fixed account-profile models; repeated random splits are not independent cohorts."""
+    validate(frame)
+    records=[]
+    for seed in seeds:
+        train,val,test=partition(frame,seed)
+        y=frame[TARGET]
+        X=frame[list(CORE)]
+        for name in ("prior","logistic","histogram","forest"):
+            model=build_model(name,CORE,seed)
+            model.fit(X.iloc[train],y.iloc[train])
+            pv=model.predict_proba(X.iloc[val])[:,1]
+            pt=model.predict_proba(X.iloc[test])[:,1]
+            t=choose_threshold(y.iloc[val],pv)
+            records.append({"seed":seed,"model":name,**metrics(y.iloc[test],pt,t)})
+    summary=[]
+    for name in ("prior","logistic","histogram","forest"):
+        values=[r for r in records if r["model"]==name]
+        item={"model":name,"splits":len(values)}
+        for metric in ("average_precision","roc_auc","brier"):
+            x=np.array([r[metric] for r in values])
+            item[metric]={"mean":float(x.mean()),"min":float(x.min()),"max":float(x.max())}
+        summary.append(item)
+    return {"seeds":list(seeds),"runs":records,"summary":summary,
+            "interpretation":"Overlapping random holdouts of one source; ranges describe sensitivity, not independent confidence intervals."}
+
+
+def subgroup_evaluation(frame,y,p,threshold):
+    """Aggregate error-rate diagnostics, suppress groups with inadequate class support."""
+    result=[]
+    for field in ("Geography","Gender"):
+        for label in sorted(frame[field].dropna().unique()):
+            mask=frame[field].to_numpy()==label
+            yy=np.asarray(y)[mask];pp=np.asarray(p)[mask]
+            if len(yy)<50 or min(int(yy.sum()),int((1-yy).sum()))<20:
+                continue
+            m=metrics(yy,pp,threshold)
+            result.append({"field":field,"group":str(label),"n":len(yy),"positives":int(yy.sum()),
+                           "recall":m["recall"],"false_positive_rate":m["fp"]/(m["fp"]+m["tn"]),
+                           "precision":m["precision"],"brier":m["brier"],"average_precision":m["average_precision"]})
+    return result
+
+
 def run(frame,seed=42,models=("prior","logistic","histogram","forest")):
     validate(frame)
     train,val,test=partition(frame,seed)
@@ -151,6 +197,7 @@ def run(frame,seed=42,models=("prior","logistic","histogram","forest")):
             "complaint_table":{"no_complaint_retained":int(c.loc[0,0]),"no_complaint_churned":int(c.loc[0,1]),"complaint_retained":int(c.loc[1,0]),"complaint_churned":int(c.loc[1,1])},
             "complaint_agreement":float((frame.Complain==y).mean()),"features":{k:list(v) for k,v in SCENARIOS.items()},
             "models":records,"segments":segment_rows(frame),"selected_account_model":key,
+            "subgroup_errors":subgroup_evaluation(frame.iloc[test],y.iloc[test],pt,selected["test"]["threshold"]),
             "test_prevalence":float(y.iloc[test].mean()),"threshold_sensitivity":sensitivity,"calibration":calibration,"pr_curves":curves,
             "limitations":["No observation or churn dates are supplied; random holdout is not prospective validation.",
             "Feature availability is unverified. Complaint agreement is a potential leakage signal, not proof of timing.",
@@ -203,10 +250,13 @@ def main():
     args=p.parse_args()
     frame=pd.read_csv(args.data)
     result=run(frame,args.seed)
+    result["repeated_evaluation"]=repeated_evaluation(frame)
     result["source_sha256"]=hashlib.sha256(args.data.read_bytes()).hexdigest()
     args.output.mkdir(parents=True,exist_ok=True)
     (args.output/"analysis.json").write_text(json.dumps(result,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     plots(result,args.output)
+    from churn_dashboard import render
+    (args.output/"dashboard.html").write_text(render(result),encoding="utf-8")
     print(json.dumps({k:v for k,v in result.items() if k!="pr_curves"},allow_nan=False))
 
 

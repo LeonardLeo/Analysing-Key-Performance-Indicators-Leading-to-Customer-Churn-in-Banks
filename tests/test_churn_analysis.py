@@ -55,3 +55,24 @@ def test_real_source_integrity():
     x=pd.read_csv("Customer-Churn-Records.csv");validate(x)
     assert len(x)==10000 and int(x.Exited.sum())==2038
     assert int((x.Complain==x.Exited).sum())==9986
+
+
+
+@pytest.mark.parametrize("y,p", [([0,1],[.2]),([0,2],[.1,.5]),([0,1],[.1,np.nan]),([0,1],[.1,1.1]),([],[])])
+def test_reject_invalid_threshold_input(y,p):
+    with pytest.raises(ValueError,match="matched binary"):
+        choose_threshold(y,p)
+
+
+def test_unseen_category_and_train_only_imputation():
+    from churn_analysis import build_model
+    x=fixture();features=list(CORE);train=x.iloc[:80][features].copy()
+    model=build_model("logistic",features,42)
+    model.fit(train,x.Exited.iloc[:80])
+    trial=x.iloc[80:][features].copy()
+    trial["Geography"]="unseen"
+    trial["Age"]=np.nan
+    assert np.isfinite(model.predict_proba(trial)).all()
+    imputer=model.steps[0][1].named_transformers_["numeric"].steps[0][1]
+    numeric=[c for c in features if c not in ("Geography","Gender")]
+    assert imputer.statistics_[numeric.index("Age")]==train.Age.median()

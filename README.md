@@ -32,6 +32,8 @@ python -m pytest -q tests
 python churn_analysis.py
 ```
 
-The analysis writes aggregate JSON and four visualisations to `results/churn/`: feature-set comparison, precision-recall curves, geographic churn proportions and probability calibration. The original notebook and Power BI report remain available as additional analytical material.
+The analysis runs five fixed-seed repeated holdouts of the account-profile models, reports subgroup errors at the validation-selected threshold, and writes an offline interactive dashboard, aggregate JSON and four visualisations to `results/churn/`: feature-set comparison, precision-recall curves, geographic churn proportions and probability calibration. The original Power BI report remains available as additional analytical material. The Python evaluation is the reproducible modelling reference.
 
 The dataset is supplied with this repository; its upstream licence and collection provenance require confirmation before redistribution or operational reuse. No causal conclusions are drawn from this observational data.
+
+Open `results/churn/dashboard.html` to explore segments, feature scenarios, repeated-holdout performance and retention threshold trade-offs. Overlapping random holdouts measure split sensitivity, not independent uncertainty or prospective validation. Subgroup error rates are descriptive and do not certify fairness.
