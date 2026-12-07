@@ -231,7 +231,7 @@ def plots(result,output):
     import matplotlib.pyplot as plt
     plt.rcParams.update({"font.size":10,"axes.spines.top":False,"axes.spines.right":False,"figure.facecolor":"white","axes.facecolor":"white"})
     fig,ax=plt.subplots(figsize=(9,5),layout="constrained")
-    colors={"account_profile":"#315b81","additional_fields":"#8398ad","complaint_stress":"#bf7747"}
+    colors={"account_profile":"#50354e","additional_fields":"#9c899b","complaint_stress":"#a05d82"}
     models=list(dict.fromkeys(r["model"] for r in result["models"]))
     for j,(scenario,color) in enumerate(colors.items()):
         vals=[next(r["test"]["average_precision"] for r in result["models"] if r["model"]==m and r["scenario"]==scenario) for m in models]
@@ -244,20 +244,20 @@ def plots(result,output):
     for r in result["models"]:
         if r["scenario"]=="account_profile":
             c=result["pr_curves"][r["scenario"]+"/"+r["model"]]
-            ax.plot(c["recall"],c["precision"],label=f'{r["model"]} · AP {r["test"]["average_precision"]:.3f}')
+            ax.plot(c["recall"],c["precision"],color={"prior":"#8a8790","logistic":"#9c899b","histogram":"#50354e","forest":"#a05d82"}[r["model"]],label=f'{r["model"]} · AP {r["test"]["average_precision"]:.3f}')
     ax.axhline(result["test_prevalence"],ls="--",color="#555555")
     ax.set(xlabel="Recall",ylabel="Precision",xlim=(0,1),ylim=(0,1.03),title="Account-profile models on the untouched test split")
     ax.legend();fig.savefig(output/"precision-recall.png",dpi=160);plt.close(fig)
     seg=[r for r in result["segments"] if r["field"]=="Geography"]
     fig,ax=plt.subplots(figsize=(7,4),layout="constrained")
     rates=np.array([r["rate"] for r in seg]);bounds=np.array([r["wilson_95"] for r in seg])
-    ax.barh([r["group"] for r in seg],rates,xerr=np.vstack([rates-bounds[:,0],bounds[:,1]-rates]),color="#315b81",capsize=4)
+    ax.barh([r["group"] for r in seg],rates,xerr=np.vstack([rates-bounds[:,0],bounds[:,1]-rates]),color="#50354e",capsize=4)
     ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1))
     ax.set(xlabel="Observed churn proportion (95% Wilson intervals)",title="Churn by geography")
     fig.savefig(output/"geography.png",dpi=160);plt.close(fig)
     fig,ax=plt.subplots(figsize=(7,5),layout="constrained")
     ax.plot([0,1],[0,1],ls="--",color="#777777",label="perfect calibration")
-    ax.scatter([r["mean_probability"] for r in result["calibration"]],[r["observed_fraction"] for r in result["calibration"]],s=[15+np.sqrt(r["n"])*4 for r in result["calibration"]],color="#315b81",label="selected account model")
+    ax.scatter([r["mean_probability"] for r in result["calibration"]],[r["observed_fraction"] for r in result["calibration"]],s=[15+np.sqrt(r["n"])*4 for r in result["calibration"]],color="#50354e",label="selected account model")
     ax.set(xlim=(0,1),ylim=(0,1),xlabel="Mean predicted probability",ylabel="Observed churn fraction",title="Held-out probability calibration")
     ax.legend();fig.savefig(output/"calibration.png",dpi=160);plt.close(fig)
 

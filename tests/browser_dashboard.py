@@ -27,6 +27,7 @@ def main():
                     assert page.get_by_text("1,050",exact=True).is_visible()
                     page.get_by_label("Contact budget").select_option("0.1")
                     assert page.get_by_text("200",exact=True).count()>0
+                    assert page.get_by_text("167",exact=True).count()>0
                 if name=="Reliability":
                     assert page.get_by_role("img",name="Calibration scatterplot",exact=False).is_visible()
                     assert page.get_by_text("False-positive rates by geography",exact=True).is_visible()
@@ -36,6 +37,7 @@ def main():
                     if width<=720:
                         assert page.locator("td[data-label='False-positive rate']").first.is_visible()
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+                assert page.locator(".label strong").evaluate_all("(els) => els.every(e => e.getBoundingClientRect().height <= 24)")
                 page.screenshot(path=str(out/f"{name.lower()}-{width}.png"),full_page=True)
                 if width!=320:
                     shot=page.screenshot(type="jpeg",quality=82,full_page=True)
@@ -47,5 +49,13 @@ def main():
             assert not errors and not external,(errors,external)
             page.close()
         browser.close()
+    import base64
+    from PIL import Image
+    from io import BytesIO
+    for name in ("feature-availability","precision-recall","geography","calibration"):
+        with Image.open(out/f"{name}.png") as im:
+            im.thumbnail((1400,1000)); buf=BytesIO();im.convert("RGB").save(buf,format="JPEG",quality=88)
+            data=base64.b64encode(buf.getvalue()).decode()
+            for i in range(0,len(data),6000):print(f"CHURN_SHOT_figure_{name}_{i//6000} "+data[i:i+6000],flush=True)
     print("All 18 browser view checks passed")
 if __name__=="__main__":main()
