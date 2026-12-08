@@ -12,8 +12,6 @@ The data covers 10,000 customers, of whom 2,038 left the bank. I used Python to 
 
 The observed churn rate was 20.38%. Germany had the highest rate of the three countries in the file, at 32.4%, compared with 16.2% in France and 16.7% in Spain.
 
-![Observed churn rates by geography with Wilson intervals](docs/figures/geography.jpg)
-
 I also examined the relationship between churn and age, gender, number of products and account activity. The differences between groups describe the customers in this dataset; they do not establish why an individual customer leaves.
 
 ## Which features should the models use?
@@ -29,21 +27,15 @@ The file does not say when the complaints were recorded. If a complaint is enter
 
 ![Feature scenario comparison](docs/screenshots/models_1440.jpg)
 
-![Average precision by feature scenario](docs/figures/feature-availability.jpg)
-
 The gradient-boosting model's average precision rose from 0.704 using account characteristics to 0.996 with the complaint flag and additional fields. This is a strong indication that feature availability matters, rather than evidence that the bank can reliably predict nearly every exit in advance.
 
 ## Model performance
 
 I trained the models on 6,000 customer records, used 2,000 for validation and evaluated the results on the remaining 2,000. Customer IDs, surnames and row numbers are excluded from model features.
 
-![Precision-recall curves for account-profile models](docs/figures/precision-recall.jpg)
-
 Histogram gradient boosting had the highest average precision on the validation set in the account-profile scenario. Its test average precision was 0.704, ROC AUC was 0.867 and Brier loss was 0.102.
 
 To examine how much the results depended on the random split, I also ran the account-profile experiment with five fixed seeds.
-
-![Average precision across five random holdouts](docs/figures/repeated-holdout.svg)
 
 | Model | Mean average precision | Observed range | Mean ROC AUC |
 | --- | ---: | ---: | ---: |
@@ -83,8 +75,6 @@ I also compared thresholds selected on validation data using four hypothetical c
 
 ![Calibration and subgroup error diagnostics](docs/screenshots/reliability_1440.jpg)
 
-![Observed and predicted churn probabilities](docs/figures/calibration.jpg)
-
 At the 5:1 threshold, the false-positive rate was 21.7% in France and 46.4% in Germany. I included subgroup error rates and calibration results because a single overall score can hide differences in model behaviour. These diagnostics are not a fairness certification.
 
 ## Mobile report
@@ -121,4 +111,4 @@ python figure.py
 
 Open `results/churn/dashboard.html` in a browser. The analysis saves aggregate metrics, model comparison figures, calibration results and the source checksum. The [published aggregate measurements](docs/results.json) contain the split-specific results and contact-budget calculations.
 
-The [validation run](https://github.com/LeonardLeo/Analysing-Key-Performance-Indicators-Leading-to-Customer-Churn-in-Banks/actions/runs/47925706040) passed 14 tests and 18 browser view checks at three screen widths, including automated accessibility checks. All 12 application screenshots and five analytical figures are based on the generated analysis.
+The [validation run](https://github.com/LeonardLeo/Analysing-Key-Performance-Indicators-Leading-to-Customer-Churn-in-Banks/actions/runs/47925706040) passed 14 tests and 18 browser view checks at three screen widths, including automated accessibility checks. All 12 application screenshots are based on the generated analysis.
