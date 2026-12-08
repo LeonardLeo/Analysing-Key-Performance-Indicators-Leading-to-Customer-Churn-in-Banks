@@ -1,4 +1,4 @@
-"""Create the README figure from an aggregate analysis result."""
+"""Generate the repeated-holdout reference chart from aggregate results."""
 import json
 from pathlib import Path
 from html import escape
@@ -18,5 +18,5 @@ def make_svg(records):
 
 if __name__=="__main__":
     result=json.loads(Path("results/churn/analysis.json").read_text(encoding="utf-8"))
-    Path("docs/figures").mkdir(parents=True,exist_ok=True)
-    Path("docs/figures/repeated-holdout.svg").write_text(make_svg(result["repeated_evaluation"]["summary"]),encoding="utf-8")
+    Path("results/churn").mkdir(parents=True,exist_ok=True)
+    Path("results/churn/repeated-holdout.svg").write_text(make_svg(result["repeated_evaluation"]["summary"]),encoding="utf-8")

@@ -23,7 +23,7 @@ jobs:
           OPENBLAS_NUM_THREADS: '2'
       - run: python tests/verify_committed_dashboard.py
       - run: python figure.py
-      - run: git diff --exit-code -- docs/figures/repeated-holdout.svg
+      - run: cmp tests/fixtures/repeated-holdout.svg results/churn/repeated-holdout.svg
       - run: python -m pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: npm install --prefix /tmp/churn-axe axe-core@4.10.3

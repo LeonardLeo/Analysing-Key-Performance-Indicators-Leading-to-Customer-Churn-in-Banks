@@ -63,7 +63,7 @@ def main():
             im.thumbnail((1400,1000)); buf=BytesIO();im.convert("RGB").save(buf,format="JPEG",quality=88)
             data=base64.b64encode(buf.getvalue()).decode()
             for i in range(0,len(data),6000):print(f"CHURN_SHOT_figure_{name}_{i//6000} "+data[i:i+6000],flush=True)
-    for name,path in [("dashboard",out/"dashboard.html"),("aggregate",out/"analysis.json"),("holdout",Path("docs/figures/repeated-holdout.svg"))]:
+    for name,path in [("dashboard",out/"dashboard.html"),("aggregate",out/"analysis.json"),("holdout",out/"repeated-holdout.svg")]:
         raw=path.read_bytes() if name!="aggregate" else json.dumps({k:v for k,v in json.loads(path.read_text()).items() if k!="pr_curves"},indent=2,allow_nan=False).encode()
         data=base64.b64encode(raw).decode()
         for i in range(0,len(data),6000):print(f"CHURN_DOC_{name}_{i//6000} "+data[i:i+6000],flush=True)
